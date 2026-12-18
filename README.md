@@ -2,6 +2,8 @@
 
 这是基于 LSPosed（libxposed API 102）的本地隐私模拟模块，并配套一个 Magisk 全局同步模块。LSPosed 模块在应用进程中替换 Android SDK/Java 读数；Magisk 模块（`QianmoGlobal`）在系统启动完成后把产品字段、构建身份字段和时区写入系统属性，使 Chrome 等应用的 native 读取路径也使用伪装值。0.8.0 的默认机型是 Pixel 4（flame），并在作用域内同时伪装 Build 指纹、主板、硬件、构建号、显示版本、增量版本和安全补丁级别。
 
+仓库同时包含配套检测应用 [nativecheck/](nativecheck/)（原生设备检测，包名 `local.qianmo.nativecheck`），用于对比应用加入作用域前后的读数。
+
 ## 当前能力
 
 - LSPosed 作用域内的非隔离应用进程（作用域由用户在 LSPosed 中自行勾选；本仓库不附带个人设备的 scope.list）会在启动时读取配置。
@@ -41,12 +43,26 @@
 
 点主界面底部「网页 JS」打开离线测试页。点右上角 Chrome 可在 Google Chrome 打开同一张本地页。该页先读取浏览器原值，再在页面文档内模拟预设，用于验证文档内 JS 行为；浏览器原生 UA-CH 机型和 Intl 时区由系统属性决定，不在网页脚本内修改。
 
-## 使用 NativeCheck
+## 与 NativeCheck 搭配测试
 
-在 LSPosed 作用域保留 `local.qianmo.nativecheck`，打开配套检测应用可对照查看接口读数。NativeCheck 的采样验证路径、签名校验和结果回传保持原有逻辑。
+仓库的 [nativecheck/](nativecheck/) 是配套的“原生设备检测”应用。它没有联网权限，在自身进程中通过 Android SDK 读取设备读数，支持保存基准和重新检测。完整说明见 [nativecheck/README.md](nativecheck/README.md)，简要流程：
+
+1. 在 NativeCheck **未加入**阡陌隐私 LSPosed 作用域时冷启动，在权限状态一致的情况下点击「保存为基准」。
+2. 在阡陌隐私中启用要验证的配置；如果同时使用 QianmoGlobal，等内容生效。
+3. 把 `local.qianmo.nativecheck` 加入阡陌隐私作用域，强制停止并冷启动 NativeCheck。
+4. 在 NativeCheck 中点击「重新检测」，对比 Build、网络/VPN、定位、Wi-Fi、标识符等读数。
+
+注意：
+
+- 两次对比必须使用相同的包名、签名和 Android 用户；卸载重装或更换签名会改变 Android ID 等读数。
+- 只点「重新检测」不会重新加载 LSPosed 作用域或模块配置，切换作用域或修改配置后必须冷启动 NativeCheck。
+- QianmoGlobal 的全局属性在基准和对比时都会生效；它和 NativeCheck 的应用级变化应分开理解。
+- NativeCheck 仅反映它实际读取到的读数变化，不代表所有 native 或第三方检测的结论。
+
+## 构建
 
 ## 构建
 
 使用 Windows、Python 3、JDK 17、Android Build Tools 34 和 API 30 的 android.jar。必须先设置 `JAVA_HOME_LOCAL`（为 JDK 根目录）或 `JAVA_HOME`、`ANDROID_BT`（Build Tools 目录）、`ANDROID_JAR`（android.jar 文件路径），再运行 `python build.py`。脚本从 Maven Central 和 Google Maven 下载并校验 libxposed 102.0.0 的 api、service、interface 和 D8 8.9.35。
 
-首次构建自动生成本地测试证书，请妥善保管 `key.jks` 和 `pw`，但不要把它们提交到 Git。仓库不包含个人设备的 `scope.list`，也不包含已构建 APK 或签名密钥。模块需搭配原签名的 NativeCheck.apk 使用完整采样验证。参考 [libxposed API](https://github.com/libxposed/api) 和 [服务库](https://github.com/libxposed/service)。版本变更与 Pixel 4 一致化详情见 [release8.md](release8.md)，QianmoGlobal 1.2 的扩展见 [release9.md](release9.md)。
+首次构建自动生成本地测试证书，请妥善保管 `key.jks` 和 `pw`，但不要把它们提交到 Git。仓库不包含个人设备的 `scope.list`，也不包含已构建 APK 或签名密钥。完整采样验证需要使用同一签名、同一 Android 用户的 NativeCheck；可按 [nativecheck/README.md](nativecheck/README.md) 自行构建。参考 [libxposed API](https://github.com/libxposed/api) 和 [服务库](https://github.com/libxposed/service)。版本变更与 Pixel 4 一致化详情见 [release8.md](release8.md)，QianmoGlobal 1.2 的扩展见 [release9.md](release9.md)。
