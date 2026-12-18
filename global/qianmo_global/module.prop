@@ -1,0 +1,6 @@
+id=qianmo_global
+name=Qianmo Global Device Profile
+version=1.2
+versionCode=3
+author=Qianmo
+description=System-wide product/build identity and timezone sync for Qianmo Privacy.

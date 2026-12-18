@@ -1,0 +1,6 @@
+<resources>
+ <style name="LabStyle" parent="@android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:forceDarkAllowed">false</item>
+  <item name="android:colorAccent">#007a6b</item>
+ </style>
+</resources>

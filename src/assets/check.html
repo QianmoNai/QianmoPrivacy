@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>阡陌隐私 · 网页检测</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f5;color:#102d37;font:15px/1.45 system-ui,sans-serif}
+main{max-width:660px;margin:auto;padding:14px 15px 32px}
+header{border-radius:18px;padding:17px;background:#102d37;color:#fff}
+article small{display:block;margin-top:3px}small{font-size:12px;color:#526970}header small{color:#95efd3;font-weight:650;letter-spacing:.4px}
+h1{font-size:22px;margin:5px 0 3px}p{margin:0;font-size:13px;color:#506771}header p{color:#cee1e7}
+nav{display:flex;gap:6px;padding:5px;background:#e0e9e7;border-radius:14px;margin:12px 0}
+button{flex:1;font:600 14px system-ui;color:#36525c;border:0;padding:12px 0;border-radius:10px;background:transparent}
+button[aria-pressed=true]{background:#006c5c;color:#fff}button:disabled{opacity:.55}
+section{border-radius:16px;background:white;margin:10px 0;padding:0 14px}
+article{padding:12px 0;overflow-wrap:anywhere}article+article{border-top:1px solid #e3eceb}
+.line{display:flex;justify-content:space-between;align-items:center;gap:6px}
+b{font-size:13px;color:#48616b}em{font:600 11px system-ui;color:#006c5c;background:#dcf6ed;border-radius:7px;padding:4px 8px}
+em.warn{color:#904808;background:#fff0dd}em.off{color:#526970;background:#edf2f4}
+strong{display:block;font-size:17px;margin:2px 0}article:last-child strong.long{font:13px/1.5 monospace}
+h2{font-size:13px;color:#506771;margin:17px 3px 6px}
+footer{padding:6px 3px;color:#546970;font-size:12px;line-height:1.7}
+@media(prefers-color-scheme:dark){body{background:#122025;color:#eef7f7}section,nav{background:#203339}
+small,b,h2,footer,button{color:#bdd4db}article+article{border-color:#324b53}header{background:#153e49}em{background:#154c42;color:#94efce}}
+</style></head><body><main>
+<header><small>阡陌隐私　/　本地网页</small><h1 id="status">正在读取 JavaScript…</h1>
+<p>仅模拟当前测试页。其他标签页及网站不受影响。</p></header>
+<nav><button id="raw" disabled>原始读数</button><button id="test" disabled>应用预设</button></nav>
+<div id="result"></div>
+<footer>本页先读取浏览器原始值，再使用页内测试设置复测。时差按 2026 年 1 月和 7 月分别计算。不会改动系统时间、浏览器设置或网络请求头。<br>仅测试模拟坐标，不向浏览器申请真实位置。不会读取 Android ID。返回模块改动设置后，请重新打开本页。</footer>
+</main><script>
+'use strict';
+(async function(){
+ const cfg=__QIANMO_PROFILE__, el=id=>document.getElementById(id);
+ const enabled=!!(cfg.zone||cfg.lang||cfg.model||cfg.geo),jan=Date.UTC(2026,0,15,12),jul=Date.UTC(2026,6,15,12);
+ const fmt=Intl.DateTimeFormat;
+ const restore=[];
+ function change(obj,key,value){
+  const old=Object.getOwnPropertyDescriptor(obj,key);
+  try{
+   Object.defineProperty(obj,key,{configurable:true,value});
+   restore.push(()=>{if(old)Object.defineProperty(obj,key,old);else delete obj[key]});
+  }catch(_){}
+ }
+ function original(){stopAll();while(restore.length)restore.pop()()}
+ const origUA=navigator.userAgent;
+ const fixtureUA=cfg.model?origUA.replace(/Android ([^;)]+)(?:;[^)]*)?\)/,(_,ver)=>"Android "+ver+"; "+cfg.model+(origUA.includes("; wv)")?"; wv":"")+")"):origUA;
+ // Document-only fixture. No external scripts or navigation.
+ let geoTest=null;
+ const watches=new Map();
+ function stopAll(){
+  watches.forEach(id=>clearInterval(id));watches.clear();geoTest=null;
+ }
+ function simulatedPoint(){
+  const [lat,lon]=cfg.geo, angle=Math.floor(Date.now()/3000)*2.4;
+  const dy=Math.sin(angle)*4.8/111320,dx=Math.cos(angle)*4.8/(111320*Math.max(.0001,Math.cos(lat*Math.PI/180)));
+  return {coords:{latitude:Math.max(-90,Math.min(90,lat+dy)),longitude:(lon+dx+540)%360-180,accuracy:5,
+    altitude:null,altitudeAccuracy:null,heading:null,speed:null},timestamp:Date.now()};
+ }
+ function simulate(){
+  if(cfg.geo){
+   let count=0;
+   geoTest={
+    getCurrentPosition(ok){setTimeout(()=>ok(simulatedPoint()),0)},
+    watchPosition(ok){
+     const key=++count;
+     watches.set(key,setInterval(()=>ok(simulatedPoint()),3000));
+     setTimeout(()=>{if(watches.has(key))ok(simulatedPoint())},0);
+     return key;
+    },
+    clearWatch(key){clearInterval(watches.get(key));watches.delete(key)}
+   };
+   change(navigator,'geolocation',geoTest);
+  }
+  if(cfg.lang){
+   change(navigator,'language',cfg.lang);
+   change(navigator,'languages',Object.freeze(Array.from(new Set([cfg.lang,cfg.lang.split('-')[0]]))));
+  }
+  if(cfg.model){
+   change(navigator,'userAgent',fixtureUA);
+   const hints=navigator.userAgentData;
+   if(hints&&typeof hints.getHighEntropyValues==='function'){
+    change(navigator,'userAgentData',hints);
+    const read=hints.getHighEntropyValues.bind(hints);
+    change(hints,'getHighEntropyValues',async keys=>{
+     const values=await read(keys);
+     return keys.includes('model')?{...values,model:cfg.model}:values;
+    });
+   }
+  }
+  if(cfg.lang||cfg.zone){
+   function TestFormat(locale,options){
+    const o={...options};
+    if(cfg.zone&&o.timeZone===undefined)o.timeZone=cfg.zone;
+    return new fmt(locale===undefined?cfg.lang:locale,o);
+   }
+   TestFormat.supportedLocalesOf=fmt.supportedLocalesOf.bind(fmt);
+   change(Intl,'DateTimeFormat',TestFormat);
+  }
+  if(cfg.zone){
+   const zoned=new fmt('en-GB',{timeZone:cfg.zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+   change(Date.prototype,'getTimezoneOffset',function(){
+    if(!Number.isFinite(this.getTime()))return NaN;
+    const p={};
+    for(const t of zoned.formatToParts(this))if(t.type!=='literal')p[t.type]=Number(t.value);
+    return (this.getTime()-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second,this.getUTCMilliseconds()))/60000;
+   });
+  }
+ }
+ async function read(){
+  let model='';
+  try{model=(await navigator.userAgentData.getHighEntropyValues(['model'])).model||''}catch(_){}
+  const r=new Intl.DateTimeFormat().resolvedOptions();
+  let geo='未请求真实定位',watch='未启动';
+  if(geoTest){
+   geo=watch='未能加载模拟定位';
+   if(navigator.geolocation===geoTest){
+    const pos=await new Promise(ok=>navigator.geolocation.getCurrentPosition(ok));
+    const check=p=>{
+     const dLat=(p.coords.latitude-cfg.geo[0])*111320;
+     const dLon=((p.coords.longitude-cfg.geo[1]+540)%360-180)*111320*Math.cos(cfg.geo[0]*Math.PI/180);
+     return Math.hypot(dLat,dLon)<=5?'距预设中心 5 米内':'超出 5 米';
+    };
+    geo=check(pos);
+    watch=await new Promise(ok=>{
+     const id=navigator.geolocation.watchPosition(p=>{navigator.geolocation.clearWatch(id);ok(check(p))});
+    });
+   }
+  }
+  return {geo,watch,model,zone:r.timeZone,lang:navigator.language,langs:navigator.languages.join(' · '),locale:r.locale,
+    jan:new Date(jan).getTimezoneOffset(),jul:new Date(jul).getTimezoneOffset(),ua:navigator.userAgent};
+ }
+ function offset(n){return 'UTC'+(n>0?'−':'+')+String(Math.floor(Math.abs(n)/60)).padStart(2,'0')+':'+String(Math.abs(n)%60).padStart(2,'0')}
+ function val(k,x){return (k==='jan'||k==='jul')?offset(x):x||'接口未提供'}
+ function node(parent,tag,text,cls){
+  const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;parent.appendChild(n);return n;
+ }
+ const first=await read();
+ const expect={...cfg,langs:cfg.lang?Array.from(new Set([cfg.lang,cfg.lang.split('-')[0]])).join(' · '):undefined,locale:cfg.lang,ua:cfg.model?fixtureUA:undefined};
+ if(cfg.geo)expect.geo=expect.watch='距预设中心 5 米内';
+ const groups=[
+  ['模拟定位 · 仅本页',[['geo','getCurrentPosition'],['watch','watchPosition · 首次回调']]],
+  ['机型与地区',[['model','型号 · UA Client Hints'],['zone','时区 · Intl.DateTimeFormat'],['lang','语言 · navigator.language'],['langs','语言列表 · navigator.languages'],['locale','格式语言 · Intl']]],
+  ['季节时差 · Date.getTimezoneOffset',[['jan','1 月 15 日'],['jul','7 月 15 日']]],
+  ['浏览器标识',[['ua','navigator.userAgent']]]];
+ async function render(on){
+  el('test').disabled=el('raw').disabled=true;
+  original();
+  if(on)simulate();
+  const now=await read(),root=el('result');root.replaceChildren();
+  let ok=0,total=0,missing=0;
+  for(const [title,list] of groups){
+   node(root,'h2',title);const section=node(root,'section');
+   for(const [k,name] of list){
+    const card=node(section,'article'),line=node(card,'div','','line');
+    node(line,'b',name);
+    const want=on&&expect[k]!==undefined,absent=k==='model'&&!now.model;
+    const pass=k==='ua'?now.ua.includes('; '+cfg.model)&&now.ua===fixtureUA:now[k]===expect[k];
+    if(want){total++;if(absent)missing++;else if(pass)ok++}
+    const badge=absent?'未提供':!want?'原始':pass?(first[k]===now[k]?'原值一致':'匹配'):'有差异';
+    node(line,'em',badge,!want||absent?'off':pass?'':'warn');
+    node(card,'strong',val(k,now[k]),k==='ua'?'long':'');
+    if(on&&cfg.geo&&k==='geo')node(card,'small','预设中心　'+cfg.geo.join(', '));
+    if(now[k]!==first[k])node(card,'small','原始　'+val(k,first[k]));
+    if(want&&!pass&&!absent)node(card,'small','预期　'+val(k,expect[k]));
+   }
+  }
+  el('status').textContent=on?ok+' / '+total+' 项匹配'+(missing?' · '+missing+' 项未提供':''):enabled?'当前显示原始读数':'测试设置已关闭';
+  el('raw').setAttribute('aria-pressed',String(!on));el('test').setAttribute('aria-pressed',String(on));
+  if(on&&geoTest&&navigator.geolocation===geoTest){
+   const box=node(root,'section'),card=node(box,'article');
+   node(card,'b','连续定位 · 两次回调，间隔 3 秒');
+   const line=node(card,'strong','等待下一次模拟位置…');
+   let prev=null;
+   const id=navigator.geolocation.watchPosition(p=>{
+    if(!prev){prev=p;return}
+    navigator.geolocation.clearWatch(id);
+    const a=prev.coords,b=p.coords;
+    const distance=Math.hypot((b.latitude-a.latitude)*111320,((b.longitude-a.longitude+540)%360-180)*111320*Math.cos(a.latitude*Math.PI/180));
+    line.textContent='已停止监听 · 两点相距 '+distance.toFixed(2)+' 米';
+    node(card,'small','每个点距中心最多 5 米，两点之间最多 10 米。');
+   });
+  }
+  el('test').disabled=!enabled;el('raw').disabled=false;
+ }
+ el('raw').onclick=()=>render(false);el('test').onclick=()=>render(true);
+ await render(enabled);
+})().catch(()=>{document.getElementById('status').textContent='检测未完成，请重新打开本页'});
+</script></body></html>
+
