@@ -12,6 +12,16 @@
 - `QianmoGlobal` 从本应用设置中读取机型、制造商、品牌、设备/产品代号和时区，在 `sys.boot_completed=1` 后延迟写入。除了 `ro.product.*`、`ro.build.product` 和 `persist.sys.timezone`，1.2 还会同步 `ro.build.fingerprint`、各分区构建指纹、`ro.build.id/display.id/version.incremental/version.security_patch`、`ro.product.board`、`ro.product.{system,system_ext,vendor,odm}.{model,device,name,brand,manufacturer}`；关闭/切换配置时会从 `originals.conf` 恢复。
 - Chrome 的原生 UA-CH 机型由全局 `ro.product.model` 决定；Chrome 的 `Intl` 时区由全局 `persist.sys.timezone` 决定；Chrome 通过 Google Play 服务获取定位时，若 GMS 在作用域中，本模块的定位钩子会返回预设坐标；但 GMS 注入可能触发 Play Integrity 检测，见下方“Play Integrity 与 Play 商店认证”。
 
+## 实机截图
+
+截图来自实际测试机，已裁掉系统状态栏和底部手势条。
+
+| 阡陌隐私主界面 | NativeCheck 检测界面 |
+| --- | --- |
+| <img src="docs/images/qianmo-home.png" width="300" alt="阡陌隐私主界面"> | <img src="docs/images/nativecheck.png" width="300" alt="NativeCheck 检测界面"> |
+
+左：测试配置、网络净化开关和最近一次 NativeCheck 结果；右：保存基准与重新检测界面。
+
 ## 已知边界
 
 - 系统语言 / ICU 语言环境不随本模块全局修改。当前预设 en-US 与系统一致；应用的 Java 语言和 Chrome 的 `navigator.language` 会随模块配置变化，但 `Intl` 语言环境仍由系统语言决定。
@@ -40,6 +50,13 @@
 - 参考讨论：[XDA PIFork 帖](https://xdaforums.com/t/module-play-integrity-fork-pifork.4761120/)、[XDA Tricky Store 帖](https://xdaforums.com/t/tricky-store-bootloader-keybox-spoofing.4683446/)。
 
 注意：使用上述组件时，仍然需要把 `com.google.android.gms` 移出阡陌隐私作用域，否则 DroidGuard 可能检测到 LSPosed 注入而无法通过 DEVICE/STRONG；对应的 GMS 定位/网络伪装会失效。
+
+### 实机认证结果
+
+<p align="center">
+  <img src="docs/images/play-certified.png" width="300" alt="Play 商店 Play Protect 认证：Device is certified">
+</p>
+<p align="center"><sub>Play 商店 → 设置 → 关于 → Play Protect 认证：Device is certified（本机实拍）</sub></p>
 
 ## 整机模式安装
 
