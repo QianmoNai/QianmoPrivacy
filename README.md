@@ -14,13 +14,20 @@
 
 ## 实机截图
 
-截图来自实际测试机，已裁掉系统状态栏和底部手势条。
+截图来自实际测试机，已裁掉系统状态栏和底部手势条；地图截图中的账号头像已遮盖。
 
 | 设备身份与定位设置 | 测试配置与网络净化 | NativeCheck 检测界面 |
 | --- | --- | --- |
 | <img src="docs/images/qianmo-identity.png" width="265" alt="阡陌隐私设备身份与定位设置"> | <img src="docs/images/qianmo-home.png" width="265" alt="阡陌隐私测试配置与网络净化"> | <img src="docs/images/nativecheck.png" width="265" alt="NativeCheck 检测界面"> |
 
-左：当前手机页面，显示机型、时区、语言、Android ID、运营商、Wi-Fi/热点和模拟定位；中：测试配置与网络净化；右：NativeCheck 保存基准/重新检测界面。
+左：设备身份与定位设置，显示机型、时区、语言、Android ID、运营商、Wi-Fi/热点和模拟定位；中：测试配置与网络净化；右：NativeCheck 保存基准/重新检测界面。
+
+### Google Maps 模拟定位
+
+<p align="center">
+  <img src="docs/images/maps-location.png" width="300" alt="Google Maps 显示纽约模拟定位">
+</p>
+<p align="center"><sub>Google Maps 当前页面：定位显示纽约 / Tribeca 一带，对应本模块的模拟定位配置（本机实拍）。</sub></p>
 
 ## 已知边界
 
