@@ -29,6 +29,13 @@
 </p>
 <p align="center"><sub>Google Maps 当前页面：定位显示纽约 / Tribeca 一带，对应本模块的模拟定位配置（本机实拍）。</sub></p>
 
+### NativeCheck：语言与时区
+
+<p align="center">
+  <img src="docs/images/nativecheck-locale.png" width="300" alt="NativeCheck 语言与时区">
+</p>
+<p align="center"><sub>NativeCheck 当前页面：默认语言、应用资源语言和多个时区接口均显示 en-US / America/New_York（本机实拍）。</sub></p>
+
 ## 已知边界
 
 - 系统语言 / ICU 语言环境不随本模块全局修改。当前预设 en-US 与系统一致；应用的 Java 语言和 Chrome 的 `navigator.language` 会随模块配置变化，但 `Intl` 语言环境仍由系统语言决定。
