@@ -29,6 +29,18 @@
 - 如果目标是 Play 商店认证，建议从作用域中移除 `com.google.android.gms`，保留 `com.android.vending`、`com.google.android.gsf` 和其他应用。代价是 GMS 的定位/网络伪装不再由本模块提供。实测移除 GMS 后 BASIC/DEVICE/STRONG 可以全部通过。
 - 本仓库不包含 PIF、Tricky Store、keybox 或其他完整性伪装组件；那些属于独立项目，不应提交到本仓库。
 
+### 推荐的外部搭配：PlayIntegrityFork + Tricky Store
+
+以下项目是我们在实测中用于恢复 Play 商店“Device is certified”的第三方组件，**不在本仓库内**，请自行阅读各自 README、许可证和风险说明：
+
+- **[PlayIntegrityFork（PIFork）](https://github.com/osm0sis/PlayIntegrityFork)**：通过 GMS DroidGuard 伪装 Build/系统属性，负责 `<A13` Play Integrity 的基础/设备完整性；可用其 `autopif4.sh --strong` 生成 Pixel Canary 指纹。
+- **[Tricky Store](https://github.com/5ec1cff/TrickyStore)**：负责 KeyAttestation/keybox 伪装；配合 PIFork 和有效 keybox 可尝试通过 STRONG。
+- **[TAKR keybox](https://keybox.kowx712.cc/)**：公共 RKP keybox 来源；keybox 会到期或被吊销，需要定期更换。
+- **[Play Integrity API Checker](https://github.com/1nikolas/play-integrity-checker-app)**：查看 BASIC/DEVICE/STRONG 实际结果；也可在 Play 商店 → 设置 → 关于 → Play Protect 认证 查看最终状态。
+- 参考讨论：[XDA PIFork 帖](https://xdaforums.com/t/module-play-integrity-fork-pifork.4761120/)、[XDA Tricky Store 帖](https://xdaforums.com/t/tricky-store-bootloader-keybox-spoofing.4683446/)。
+
+注意：使用上述组件时，仍然需要把 `com.google.android.gms` 移出阡陌隐私作用域，否则 DroidGuard 可能检测到 LSPosed 注入而无法通过 DEVICE/STRONG；对应的 GMS 定位/网络伪装会失效。
+
 ## 整机模式安装
 
 1. 构建并安装 `QianmoPrivacy.apk`（0.8.0），在支持 API 102 的 LSPosed 中启用「阡陌隐私」。
@@ -58,8 +70,6 @@
 - 只点「重新检测」不会重新加载 LSPosed 作用域或模块配置，切换作用域或修改配置后必须冷启动 NativeCheck。
 - QianmoGlobal 的全局属性在基准和对比时都会生效；它和 NativeCheck 的应用级变化应分开理解。
 - NativeCheck 仅反映它实际读取到的读数变化，不代表所有 native 或第三方检测的结论。
-
-## 构建
 
 ## 构建
 
